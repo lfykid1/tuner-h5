@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>古琴调音器</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500&family=Source+Serif+4:ital,wght@1,200&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background: linear-gradient(135deg, #1a1611 0%, #2a241e 100%);
+            color: #e8e2d9;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px 12px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 0;
+        }
+
+        .mode-select {
+            flex: 1;
+            padding: 10px 12px;
+            border: 2px solid #d4a843;
+            border-radius: 8px;
+            background: rgba(212, 168, 67, 0.1);
+            color: #e8e2d9;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .settings-btn {
+            width: 42px;
+            height: 42px;
+            border: 2px solid #5a5042;
+            border-radius: 8px;
+            background: rgba(90, 80, 66, 0.2);
+            color: #e8e2d9;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Gauge Section */
+        .gauge-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 0;
+            min-height: 0;
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .gauge-info {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .current-note {
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 36px;
+            color: #d4a843;
+            margin-bottom: 4px;
+        }
+
+        .current-freq {
+            font-family: 'Source Serif 4', serif;
+            font-style: italic;
+            font-size: 18px;
+            color: #a8a092;
+        }
+
+        .cent-badge {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .cent-badge.red {
+            background: rgba(192, 64, 64, 0.3);
+            color: #ff6b6b;
+        }
+
+        .cent-badge.yellow {
+            background: rgba(212, 168, 67, 0.3);
+            color: #ffd93d;
+        }
+
+        .cent-badge.green {
+            background: rgba(74, 140, 90, 0.3);
+            color: #4adc9a;
+        }
+
+        .volume-bar {
+            width: 80%;
+            max-width: 280px;
+            height: 8px;
+            background: #3a342a;
+            border-radius: 4px;
+            margin-top: 12px;
+            overflow: hidden;
+            border: 1px solid #5a5042;
+        }
+
+        .volume-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4adc9a, #d4a843, #ff6b6b);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.05s;
+        }
+
+        /* String Buttons */
+        .strings-section {
+            padding: 8px 0;
+        }
+
+        .strings-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .string-btn {
+            aspect-ratio: 3/4;
+            border: 2px solid #5a5042;
+            border-radius: 6px;
+            background: rgba(42, 38, 32, 0.8);
+            color: #e8e2d9;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 2px;
+            transition: all 0.2s;
+            min-width: 0;
+        }
+
+        .string-btn.active {
+            border-color: #d4a843;
+            background: rgba(212, 168, 67, 0.15);
+        }
+
+        .string-btn.active .string-name {
+            color: #d4a843;
+        }
+
+        .string-name {
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 18px;
+            line-height: 1.1;
+        }
+
+        .string-note {
+            font-family: 'Source Serif 4', serif;
+            font-style: italic;
+            font-size: 10px;
+            color: #a8a092;
+            margin-top: 2px;
+        }
+
+        .string-freq {
+            font-family: 'Source Serif 4', serif;
+            font-style: italic;
+            font-size: 8px;
+            color: #7a7062;
+            margin-top: 1px;
+        }
+
+        /* Action Row */
+        .action-row {
+            display: flex;
+            gap: 8px;
+            padding: 8px 0 5px;
+        }
+
+        .listen-btn {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #d4a843;
+            border-radius: 10px;
+            background: rgba(212, 168, 67, 0.1);
+            color: #d4a843;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .listen-btn.listening {
+            border-color: #c04040;
+            color: #ff6b6b;
+            animation: pulse 1.5s infinite;
+        }
+
+        .listen-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #d4a843;
+        }
+
+        .listen-btn.listening .listen-dot {
+            background: #ff6b6b;
+            animation: blink 0.6s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(192, 64, 64, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(192, 64, 64, 0); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .action-btn {
+            padding: 12px 14px;
+            border: 2px solid #5a5042;
+            border-radius: 10px;
+            background: rgba(90, 80, 66, 0.2);
+            color: #e8e2d9;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .action-btn:active {
+            background: rgba(212, 168, 67, 0.2);
+        }
+
+        /* Settings Sheet */
+        .settings-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .settings-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .settings-sheet {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, #2a241e 0%, #1a1611 100%);
+            border-radius: 20px 20px 0 0;
+            padding: 24px 20px 32px;
+            transform: translateY(100%);
+            transition: transform 0.3s;
+            z-index: 101;
+        }
+
+        .settings-overlay.open .settings-sheet {
+            transform: translateY(0);
+        }
+
+        .settings-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .settings-title {
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 24px;
+            color: #d4a843;
+        }
+
+        .settings-close {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(90, 80, 66, 0.3);
+            color: #e8e2d9;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .settings-section {
+            margin-bottom: 24px;
+        }
+
+        .settings-label {
+            font-size: 14px;
+            color: #a8a092;
+            margin-bottom: 12px;
+        }
+
+        .pitch-buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .pitch-btn {
+            aspect-ratio: 1;
+            border: 2px solid #5a5042;
+            border-radius: 10px;
+            background: rgba(42, 38, 32, 0.8);
+            color: #e8e2d9;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .pitch-btn.active {
+            border-color: #d4a843;
+            background: rgba(212, 168, 67, 0.2);
+        }
+
+        .pitch-value {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .pitch-label {
+            font-size: 10px;
+            color: #7a7062;
+            margin-top: 4px;
+        }
+
+        .mode-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .play-mode-btn {
+            padding: 16px;
+            border: 2px solid #5a5042;
+            border-radius: 10px;
+            background: rgba(42, 38, 32, 0.8);
+            color: #e8e2d9;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .play-mode-btn.active {
+            border-color: #d4a843;
+            background: rgba(212, 168, 67, 0.2);
+        }
+
+        /* Ad Slot */
+        .ad-slot {
+            display: none;
+            width: 100%;
+            min-height: 40px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            margin: 5px 0;
+        }
+
+        /* 响应式设计 */
+        @media (max-height: 700px) {
+            .current-note {
+                font-size: 32px;
+            }
+            
+            .current-freq {
+                font-size: 16px;
+            }
+            
+            .cent-badge {
+                padding: 5px 14px;
+                font-size: 14px;
+            }
+            
+            .string-name {
+                font-size: 16px;
+            }
+            
+            .gauge-section {
+                padding: 5px 0;
+            }
+        }
+
+        @media (max-height: 650px) {
+            .main-container {
+                padding: 8px 10px;
+            }
+            
+            .current-note {
+                font-size: 28px;
+            }
+            
+            .string-name {
+                font-size: 15px;
+            }
+            
+            .string-note {
+                font-size: 9px;
+            }
+            
+            .string-freq {
+                font-size: 7px;
+            }
+        }
+
+        @media (max-height: 600px) {
+            .string-name {
+                font-size: 14px;
+            }
+            
+            .listen-btn {
+                padding: 10px 14px;
+                font-size: 14px;
+            }
+            
+            .action-btn {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .string-name {
+                font-size: 15px;
+            }
+            
+            .string-note {
+                font-size: 9px;
+            }
+            
+            .string-freq {
+                font-size: 7px;
+            }
+            
+            .mode-select {
+                font-size: 13px;
+                padding: 8px 10px;
+            }
+            
+            .settings-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 18px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .main-container {
+                padding: 20px;
+            }
+            
+            .current-note {
+                font-size: 42px;
+            }
+            
+            .current-freq {
+                font-size: 20px;
+            }
+            
+            .string-name {
+                font-size: 20px;
+            }
+            
+            .listen-btn {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <select class="mode-select" id="modeSelect"></select>
+            <button class="settings-btn" id="settingsBtn">⚙</button>
+        </div>
+
+        <!-- Gauge Section -->
+        <div class="gauge-section">
+            <div class="gauge-container">
+                <svg class="gauge-svg" id="gaugeSvg" viewBox="0 0 400 220"></svg>
+            </div>
+            <div class="gauge-info">
+                <div class="current-note" id="currentNote">-</div>
+                <div class="current-freq" id="currentFreq">--- Hz</div>
+                <div class="cent-badge" id="centBadge">---</div>
+                <div class="volume-bar">
+                    <div class="volume-fill" id="volumeFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- String Buttons -->
+        <div class="strings-section">
+            <div class="strings-grid" id="stringsGrid"></div>
+        </div>
+
+        <!-- Action Row -->
+        <div class="action-row">
+            <button class="listen-btn" id="listenBtn">
+                <span class="listen-dot"></span>
+                <span id="listenBtnText">开始监听</span>
+            </button>
+            <button class="action-btn" id="playBtn">▷</button>
+            <button class="action-btn" id="playAllBtn">▷▷</button>
+        </div>
+
+        <!-- Ad Slot -->
+        <div class="ad-slot" id="adSlot"></div>
+    </div>
+
+    <!-- Settings Sheet -->
+    <div class="settings-overlay" id="settingsOverlay">
+        <div class="settings-sheet">
+            <div class="settings-header">
+                <div class="settings-title">设置</div>
+                <button class="settings-close" id="settingsClose">✕</button>
+            </div>
+            <div class="settings-section">
+                <div class="settings-label">基准音高</div>
+                <div class="pitch-buttons" id="pitchButtons"></div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-label">拨弦模式</div>
+                <div class="mode-buttons">
+                    <button class="play-mode-btn" id="sanBtn">散音</button>
+                    <button class="play-mode-btn" id="fanBtn">泛音</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+(function() {
+    'use strict';
+
+    var state = {
+        modeIdx: 0,
+        strIdx: 0,
+        refA4: 440,
+        fanMode: false,
+        settingsOpen: false,
+        listening: false,
+        detFreq: 0,
+        volume: 0
+    };
+
+    var audioCtx = null;
+    var micStream = null;
+    var analyser = null;
+    var rafId = null;
+    var seqTimer = null;
+    var seqIdx = -1;
+
+    var modes = [
+        { name: '\u6b63\u8abf', desc: '\u5bab\u8abf\u5f0f', offsets: [0, 2, 5, 7, 9, 12, 14] },
+        { name: '\u6162\u4e94\u5f26', desc: '\u6162\u4e94\u8abf', offsets: [0, 2, 5, 7, 8, 12, 14] },
+        { name: '\u6162\u4e00\u5f26', desc: '\u6162\u5bab\u8abf', offsets: [-1, 2, 5, 7, 9, 12, 14] },
+        { name: '\u7dca\u516d\u5f26', desc: '\u7dca\u516d\u8abf', offsets: [0, 2, 5, 7, 9, 13, 14] },
+        { name: '\u8564\u8cc3\u8abf', desc: '\u8564\u8cc3\u8abf', offsets: [0, 2, 6, 7, 9, 12, 14] },
+        { name: '\u6e05\u5546\u8abf', desc: '\u6e05\u5546\u8abf', offsets: [0, 2, 5, 7, 10, 12, 14] }
+    ];
+
+    var stringNames = ['\u4e00', '\u4e8c', '\u4e09', '\u56db', '\u4e94', '\u516d', '\u4e03'];
+
+    var noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+    var pitchOptions = [
+        { val: 415, label: '\u53e4\u8abf' },
+        { val: 432, label: '\u5854\u7f85' },
+        { val: 440, label: '\u570b\u6a19' },
+        { val: 442, label: '\u6f14\u594f' },
+        { val: 444, label: '\u6f14\u594f' }
+    ];
+
+    var config = {
+        yinThreshold: 0.15,
+        yinProbThresh: 0.85,
+        sampleRate: 44100,
+        fftSize: 8192,
+        minFreq: 50,
+        maxFreq: 800,
+        silenceThresh: 0.003,
+        bufferSize: 9,
+        confidenceThresh: 0.45,
+        harmonicCheck: true,
+        maxHarmonics: 6,
+        noiseFloorAlpha: 0.95,
+        noiseFloorInit: 0.01,
+        acfWindow: 4096,
+        snapRange: 0.02,
+        consensusThresh: 0.6,
+        snrMin: 2.0
+    };
+
+    var freqBuffer = [];
+    var bufferIdx = 0;
+    var noiseFloor = config.noiseFloorInit;
+    var noiseHistory = [];
+    var noiseHistoryIdx = 0;
+    var noiseHistoryMax = 30;
+
+    function midiToFreq(midi, refA4) {
+        return refA4 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function freqToMidi(freq, refA4) {
+        return 12 * Math.log2(freq / refA4) + 69;
+    }
+
+    function getCents(f1, f2) {
+        return 1200 * Math.log2(f1 / f2);
+    }
+
+    function getNoteName(midi) {
+        var note = Math.round(midi);
+        var octave = Math.floor(note / 12) - 1;
+        var name = noteNames[note % 12];
+        return name + octave;
+    }
+
+    function getStringFreqs() {
+        var baseMidi = 48;
+        var offsets = modes[state.modeIdx].offsets;
+        var freqs = [];
+        for (var i = 0; i < 7; i++) {
+            freqs.push(midiToFreq(baseMidi + offsets[i], state.refA4));
+        }
+        return freqs;
+    }
+
+    function getColor(cents) {
+        var abs = Math.abs(cents);
+        if (abs < 5) return 'green';
+        if (abs < 18) return 'yellow';
+        return 'red';
+    }
+
+    function getColorHex(color) {
+        if (color === 'green') return '#4adc9a';
+        if (color === 'yellow') return '#ffd93d';
+        return '#ff6b6b';
+    }
+
+    function resetNoiseFloor() {
+        noiseFloor = config.noiseFloorInit;
+        noiseHistory = [];
+        noiseHistoryIdx = 0;
+    }
+
+    function updateNoiseFloor(rms) {
+        var clampedRMS = Math.max(0.0001, rms);
+        noiseFloor = config.noiseFloorAlpha * noiseFloor + (1 - config.noiseFloorAlpha) * clampedRMS;
+
+        if (noiseHistory.length < noiseHistoryMax) {
+            noiseHistory.push(clampedRMS);
+        } else {
+            noiseHistory[noiseHistoryIdx] = clampedRMS;
+            noiseHistoryIdx = (noiseHistoryIdx + 1) % noiseHistoryMax;
+        }
+    }
+
+    function getAdaptiveThreshold() {
+        if (noiseHistory.length < 3) return config.silenceThresh;
+        var sum = 0;
+        for (var i = 0; i < noiseHistory.length; i++) {
+            sum += noiseHistory[i];
+        }
+        var avg = sum / noiseHistory.length;
+        return Math.max(0.001, avg * 2.5);
+    }
+
+    function computeSNR(rms) {
+        if (noiseFloor < 0.00001) return 100;
+        return rms / noiseFloor;
+    }
+
+    function adaptiveMedianFilter(freq) {
+        if (freq <= 0) return 0;
+        freqBuffer[bufferIdx] = freq;
+        bufferIdx = (bufferIdx + 1) % config.bufferSize;
+
+        var validFreqs = [];
+        for (var i = 0; i < config.bufferSize; i++) {
+            if (freqBuffer[i] > 0) {
+                validFreqs.push(freqBuffer[i]);
+            }
+        }
+
+        if (validFreqs.length >= 4) {
+            validFreqs.sort(function(a, b) { return a - b; });
+            var mid = Math.floor(validFreqs.length / 2);
+            var median = validFreqs[mid];
+
+            var sum = 0;
+            var count = 0;
+            for (var j = 0; j < validFreqs.length; j++) {
+                if (Math.abs(validFreqs[j] - median) < median * 0.15) {
+                    sum += validFreqs[j];
+                    count++;
+                }
+            }
+
+            if (count >= 4) return sum / count;
+
+            sum = 0;
+            count = 0;
+            for (var k = 0; k < validFreqs.length; k++) {
+                if (Math.abs(validFreqs[k] - median) < median * 0.1) {
+                    sum += validFreqs[k];
+                    count++;
+                }
+            }
+
+            if (count >= 2) return sum / count;
+
+            return median;
+        }
+
+        if (validFreqs.length >= 2) {
+            var tot = 0;
+            for (var n = 0; n < validFreqs.length; n++) {
+                tot += validFreqs[n];
+            }
+            return tot / validFreqs.length;
+        }
+
+        return freq;
+    }
+
+    function acf2pDetect(buffer, sampleRate) {
+        var bufferSize = Math.min(config.acfWindow, buffer.length);
+        var maxLag = Math.floor(sampleRate / config.minFreq);
+        var minLag = Math.ceil(sampleRate / config.maxFreq);
+
+        if (maxLag > bufferSize / 2) maxLag = Math.floor(bufferSize / 2);
+        if (minLag < 2) minLag = 2;
+
+        var r = new Array(maxLag + 1);
+        for (var tau = 0; tau <= maxLag; tau++) {
+            r[tau] = 0;
+        }
+
+        var power = 0;
+        for (var i = 0; i < bufferSize; i++) {
+            power += buffer[i] * buffer[i];
+        }
+
+        if (power < 1e-8) return 0;
+
+        for (var tau = minLag; tau <= maxLag; tau++) {
+            var acf = 0;
+            for (var i = 0; i < bufferSize - tau; i++) {
+                acf += buffer[i] * buffer[i + tau];
+            }
+            r[tau] = acf / (power + 1e-10);
+        }
+
+        var bestLag = -1;
+        var bestVal = -2;
+
+        for (var tau = minLag + 1; tau < maxLag; tau++) {
+            if (r[tau] > r[tau - 1] && r[tau] > r[tau + 1] && r[tau] > 0.3) {
+                if (r[tau] > bestVal) {
+                    bestVal = r[tau];
+                    bestLag = tau;
+                }
+            }
+        }
+
+        if (bestLag < minLag || bestLag > maxLag) return 0;
+
+        var x0 = r[bestLag - 1];
+        var x1 = r[bestLag];
+        var x2 = r[bestLag + 1];
+        var denom = x2 + x0 - 2 * x1;
+        var betterLag = bestLag;
+        if (Math.abs(denom) > 1e-10) {
+            betterLag = bestLag + (x0 - x2) / (2 * denom);
+        }
+
+        var freq = sampleRate / betterLag;
+        if (freq < config.minFreq || freq > config.maxFreq) return 0;
+
+        return { freq: freq, conf: bestVal };
+    }
+
+    function nsdfDetect(buffer, sampleRate) {
+        var bufferSize = Math.min(config.acfWindow, buffer.length);
+        var maxLag = Math.floor(sampleRate / config.minFreq);
+        var minLag = Math.ceil(sampleRate / config.maxFreq);
+
+        if (maxLag > bufferSize / 2) maxLag = Math.floor(bufferSize / 2);
+        if (minLag < 2) minLag = 2;
+
+        var m = new Array(maxLag + 1);
+        for (var tau = 0; tau <= maxLag; tau++) {
+            m[tau] = 0;
+        }
+
+        for (var tau = minLag; tau <= maxLag; tau++) {
+            var acf = 0;
+            var e0 = 0;
+            var e1 = 0;
+            for (var i = 0; i < bufferSize - tau; i++) {
+                acf += buffer[i] * buffer[i + tau];
+                e0 += buffer[i] * buffer[i];
+                e1 += buffer[i + tau] * buffer[i + tau];
+            }
+            var denom = Math.sqrt(e0 * e1);
+            if (denom < 1e-10) {
+                m[tau] = 0;
+            } else {
+                m[tau] = 2 * acf / denom;
+            }
+        }
+
+        var bestLag = -1;
+        var bestVal = -2;
+
+        for (var tau = minLag + 1; tau < maxLag; tau++) {
+            if (m[tau] > m[tau - 1] && m[tau] > m[tau + 1] && m[tau] > 0.5) {
+                if (m[tau] > bestVal) {
+                    bestVal = m[tau];
+                    bestLag = tau;
+                }
+            }
+        }
+
+        if (bestLag < minLag || bestLag > maxLag) return 0;
+
+        var x0 = m[bestLag - 1];
+        var x1 = m[bestLag];
+        var x2 = m[bestLag + 1];
+        var denom = x2 + x0 - 2 * x1;
+        var betterLag = bestLag;
+        if (Math.abs(denom) > 1e-10) {
+            betterLag = bestLag + (x0 - x2) / (2 * denom);
+        }
+
+        var freq = sampleRate / betterLag;
+        if (freq < config.minFreq || freq > config.maxFreq) return 0;
+
+        return { freq: freq, conf: bestVal / 2 };
+    }
+
+    function yinDetect(buffer, sampleRate) {
+        var bufferSize = buffer.length;
+        var halfBufferSize = Math.floor(bufferSize / 2);
+        var yinBuffer = new Array(halfBufferSize);
+        var runningSum = 0;
+        var tau;
+
+        for (tau = 0; tau < halfBufferSize; tau++) {
+            yinBuffer[tau] = 0;
+        }
+
+        for (tau = 1; tau < halfBufferSize; tau++) {
+            var sum = 0;
+            for (var i = 0; i < halfBufferSize; i++) {
+                var delta = buffer[i] - buffer[i + tau];
+                sum += delta * delta;
+            }
+            runningSum += sum;
+            if (runningSum === 0) {
+                yinBuffer[tau] = 1;
+            } else {
+                yinBuffer[tau] = sum * tau / runningSum;
+            }
+        }
+
+        var minTau = -1;
+        var minVal = 1;
+        var secondMinVal = 1;
+
+        for (tau = 2; tau < halfBufferSize; tau++) {
+            if (yinBuffer[tau] < minVal) {
+                secondMinVal = minVal;
+                minVal = yinBuffer[tau];
+                minTau = tau;
+            }
+        }
+
+        if (minTau === -1) return 0;
+
+        var foundLocalMin = false;
+        for (tau = 2; tau < halfBufferSize - 1; tau++) {
+            if (yinBuffer[tau] < config.yinThreshold) {
+                var isMinimum = yinBuffer[tau] < yinBuffer[tau - 1] && yinBuffer[tau] < yinBuffer[tau + 1];
+                if (isMinimum) {
+                    minTau = tau;
+                    minVal = yinBuffer[tau];
+                    foundLocalMin = true;
+                    break;
+                }
+            }
+        }
+
+        var x0 = minTau > 0 ? yinBuffer[minTau - 1] : yinBuffer[minTau];
+        var x1 = yinBuffer[minTau];
+        var x2 = minTau + 1 < halfBufferSize ? yinBuffer[minTau + 1] : yinBuffer[minTau];
+        var denom = x2 + x0 - 2 * x1;
+        var betterTau = minTau;
+        if (denom !== 0) {
+            betterTau = minTau + (x0 - x2) / (2 * denom);
+        }
+
+        var freq = sampleRate / betterTau;
+        var prob = 1 - minVal;
+
+        if (freq < config.minFreq || freq > config.maxFreq) return 0;
+
+        var depth = 1 - minVal;
+        if (!foundLocalMin && depth < 0.3) return 0;
+
+        if (prob < config.yinProbThresh * 0.6) return 0;
+
+        return { freq: freq, conf: depth, foundMin: foundLocalMin };
+    }
+
+    function hpsVerify(buffer, sampleRate, freq) {
+        var fftSize = 4096;
+        if (fftSize > buffer.length) fftSize = buffer.length;
+
+        var real = new Float64Array(fftSize);
+        var imag = new Float64Array(fftSize);
+
+        for (var i = 0; i < fftSize; i++) {
+            real[i] = buffer[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / fftSize));
+            imag[i] = 0;
+        }
+
+        var spectrum = new Array(Math.floor(fftSize / 2));
+        for (var k = 0; k < spectrum.length; k++) {
+            spectrum[k] = Math.sqrt(real[k] * real[k] + imag[k] * imag[k]);
+        }
+
+        var fundBin = Math.round(freq * fftSize / sampleRate);
+        if (fundBin < 2) return 0;
+
+        var numProducts = Math.min(6, Math.floor(config.maxFreq / freq));
+        if (numProducts < 2) numProducts = 2;
+
+        var hps = new Array(fundBin + 1);
+        for (var i = 0; i < hps.length; i++) {
+            hps[i] = spectrum[i] + 1e-10;
+        }
+
+        for (var r = 2; r <= numProducts; r++) {
+            var scaledLen = Math.floor((fundBin + 1) / r);
+            for (var i = 1; i <= scaledLen; i++) {
+                var idx = i * r;
+                if (idx < hps.length) {
+                    hps[i] *= spectrum[Math.min(idx, spectrum.length - 1)] + 1e-10;
+                }
+            }
+        }
+
+        var bestBin = 1;
+        var bestVal = -1;
+        var searchEnd = Math.min(fundBin + 3, hps.length - 1);
+        var searchStart = Math.max(1, fundBin - 3);
+
+        for (var i = searchStart; i <= searchEnd; i++) {
+            if (hps[i] > bestVal) {
+                bestVal = hps[i];
+                bestBin = i;
+            }
+        }
+
+        var hpsFreq = bestBin * sampleRate / fftSize;
+        var ratio = hpsFreq / freq;
+
+        if (ratio > 0.9 && ratio < 1.1) return 1;
+        if (ratio > 0.8 && ratio < 1.25) return 0.5;
+        return 0;
+    }
+
+    function checkHarmonics(buffer, sampleRate, freq) {
+        var bufferSize = buffer.length;
+        var fftSize = 4096;
+        if (fftSize > bufferSize) fftSize = bufferSize;
+
+        var sumEnergy = 0;
+        var hanningSum = 0;
+        for (var i = 0; i < fftSize; i++) {
+            var w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / fftSize);
+            hanningSum += w * w;
+            sumEnergy += buffer[i] * buffer[i] * w * w;
+        }
+
+        var peakBins = [];
+        var maxHarmonics = Math.min(config.maxHarmonics, Math.floor(sampleRate / (2 * config.minFreq)));
+
+        for (var h = 1; h <= maxHarmonics; h++) {
+            var expectedFreq = freq * h;
+            if (expectedFreq > config.maxFreq) break;
+
+            var minBin = Math.max(1, Math.floor(expectedFreq * fftSize / sampleRate) - 2);
+            var maxBin = Math.min(Math.floor(fftSize / 2) - 1, Math.floor(expectedFreq * fftSize / sampleRate) + 2);
+
+            var maxBinFound = minBin;
+            var maxMag = 0;
+
+            for (var k = minBin; k <= maxBin; k++) {
+                var mag = 0;
+                if (k < fftSize) mag = Math.abs(buffer[k % fftSize]);
+                if (mag > maxMag) {
+                    maxMag = mag;
+                    maxBinFound = k;
+                }
+            }
+
+            if (maxMag > noiseFloor * 2) {
+                peakBins.push(maxBinFound);
+            }
+        }
+
+        if (peakBins.length < 2) return peakBins.length / maxHarmonics;
+
+        var validHarms = 0;
+        var freqDevSum = 0;
+
+        for (var i = 0; i < peakBins.length; i++) {
+            var actFreq = peakBins[i] * sampleRate / fftSize;
+            var harNum = Math.round(actFreq / freq);
+            if (harNum < 1) harNum = 1;
+
+            var expFreq = freq * harNum;
+            var dev = Math.abs(actFreq - expFreq) / expFreq;
+
+            if (dev < 0.04) {
+                validHarms++;
+                freqDevSum += dev;
+            }
+        }
+
+        var score = validHarms / maxHarmonics;
+        if (validHarms >= 2) {
+            score = Math.max(score, 0.7 - freqDevSum / validHarms);
+        }
+
+        return Math.min(1, score);
+    }
+
+    function multiAlgorithmDetect(buffer, sampleRate) {
+        var rms = 0;
+        for (var i = 0; i < buffer.length; i++) {
+            rms += buffer[i] * buffer[i];
+        }
+        rms = Math.sqrt(rms / buffer.length);
+
+        updateNoiseFloor(rms);
+
+        var snr = computeSNR(rms);
+        if (snr < config.snrMin) return 0;
+
+        var adaptiveThresh = getAdaptiveThreshold();
+        if (rms < adaptiveThresh) return 0;
+
+        var results = [];
+        var weights = [];
+
+        var yinResult = yinDetect(buffer, sampleRate);
+        if (yinResult !== 0 && yinResult.freq > 0) {
+            var yinWeight = yinResult.conf;
+            if (yinWeight > 0.5) yinWeight = 0.5 + yinWeight * 0.5;
+            results.push({ freq: yinResult.freq, method: 'yin', conf: yinWeight });
+            weights.push(yinWeight * 1.2);
+        }
+
+        var acfResult = acf2pDetect(buffer, sampleRate);
+        if (acfResult !== 0 && acfResult.freq > 0) {
+            results.push({ freq: acfResult.freq, method: 'acf', conf: acfResult.conf });
+            weights.push(acfResult.conf * 0.9);
+        }
+
+        var nsdfResult = nsdfDetect(buffer, sampleRate);
+        if (nsdfResult !== 0 && nsdfResult.freq > 0) {
+            results.push({ freq: nsdfResult.freq, method: 'nsdf', conf: nsdfResult.conf });
+            weights.push(nsdfResult.conf * 0.85);
+        }
+
+        if (results.length === 0) return 0;
+
+        if (results.length === 1) {
+            var r = results[0];
+            var hpsScore = hpsVerify(buffer, sampleRate, r.freq);
+            if (hpsScore < 0.3) return 0;
+
+            if (config.harmonicCheck) {
+                var harScore = checkHarmonics(buffer, sampleRate, r.freq);
+                if (harScore < 0.25 && results.length < 2) return 0;
+            }
+
+            return r.freq;
+        }
+
+        var clusters = [];
+        for (var i = 0; i < results.length; i++) {
+            var assigned = false;
+            for (var j = 0; j < clusters.length; j++) {
+                var diff = Math.abs(results[i].freq - clusters[j].center) / clusters[j].center;
+                if (diff < config.snapRange) {
+                    var newCount = clusters[j].count + 1;
+                    clusters[j].center = (clusters[j].center * clusters[j].count + results[i].freq) / newCount;
+                    clusters[j].count = newCount;
+                    clusters[j].weight += weights[i];
+                    assigned = true;
+                    break;
+                }
+            }
+            if (!assigned) {
+                clusters.push({ center: results[i].freq, count: 1, weight: weights[i] });
+            }
+        }
+
+        if (clusters.length === 1) {
+            var freq = clusters[0].center;
+            var hpsScore = hpsVerify(buffer, sampleRate, freq);
+            if (hpsScore < 0.3) return 0;
+
+            if (config.harmonicCheck) {
+                var harScore = checkHarmonics(buffer, sampleRate, freq);
+                if (harScore < 0.2) return 0;
+            }
+
+            return freq;
+        }
+
+        clusters.sort(function(a, b) { return b.weight - a.weight; });
+
+        var totalWeight = 0;
+        for (var jj = 0; jj < clusters.length; jj++) {
+            totalWeight += clusters[jj].weight;
+        }
+
+        var best = clusters[0];
+        var consensus = best.weight / totalWeight;
+
+        if (consensus < config.consensusThresh) return 0;
+
+        var freq = best.center;
+        var hpsScore = hpsVerify(buffer, sampleRate, freq);
+        if (hpsScore < 0.2) return 0;
+
+        if (config.harmonicCheck) {
+            var harScore = checkHarmonics(buffer, sampleRate, freq);
+            if (harScore < 0.15) return 0;
+        }
+
+        return freq;
+    }
+
+    function playTone(freq, duration) {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        var sampleRate = audioCtx.sampleRate;
+        var buffer = audioCtx.createBuffer(1, sampleRate * duration, sampleRate);
+        var data = buffer.getChannelData(0);
+        
+        for (var i = 0; i < data.length; i++) {
+            data[i] = Math.sin(2 * Math.PI * freq * i / sampleRate) * 0.7;
+        }
+        
+        var source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = false;
+        
+        var gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        
+        source.connect(gain);
+        gain.connect(audioCtx.destination);
+        source.start(audioCtx.currentTime);
+        source.stop(audioCtx.currentTime + duration);
+    }
+
+    function playString(idx, duration) {
+        var freqs = getStringFreqs();
+        playTone(freqs[idx], duration || 0.8);
+    }
+
+    function playAllStrings() {
+        if (seqTimer !== null) {
+            clearInterval(seqTimer);
+            seqTimer = null;
+            seqIdx = -1;
+            return;
+        }
+        seqIdx = 0;
+        playString(seqIdx, 1.8);
+        seqTimer = setInterval(function() {
+            seqIdx++;
+            if (seqIdx >= 7) {
+                clearInterval(seqTimer);
+                seqTimer = null;
+                seqIdx = -1;
+                return;
+            }
+            playString(seqIdx, 1.8);
+        }, 3800);
+    }
+
+    function buildGauge(cents, color) {
+        var cx = 200, cy = 200, r = 170;
+        var html = '';
+
+        html += '<defs>';
+        html += '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">';
+        html += '<feGaussianBlur stdDeviation="2" result="blur"/>';
+        html += '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>';
+        html += '</filter>';
+        html += '</defs>';
+
+        var startAng = 180, endAng = 360;
+        var r1 = r - 14/2;
+
+        var zRed1 = [180, 220];
+        var zYellow1 = [220, 252];
+        var zGreen = [252, 288];
+        var zYellow2 = [288, 320];
+        var zRed2 = [320, 360];
+
+        function arcPath(a1, a2, radius) {
+            var x1 = cx + radius * Math.cos(a1 * Math.PI / 180);
+            var y1 = cy + radius * Math.sin(a1 * Math.PI / 180);
+            var x2 = cx + radius * Math.cos(a2 * Math.PI / 180);
+            var y2 = cy + radius * Math.sin(a2 * Math.PI / 180);
+            var large = (a2 - a1) > 180 ? 1 : 0;
+            return 'M ' + x1 + ' ' + y1 + ' A ' + radius + ' ' + radius + ' 0 ' + large + ' 1 ' + x2 + ' ' + y2;
+        }
+
+        html += '<path d="' + arcPath(zRed1[0], zRed1[1], r1) + '" fill="none" stroke="rgba(192,64,64,0.20)" stroke-width="14" stroke-linecap="round"/>';
+        html += '<path d="' + arcPath(zRed2[0], zRed2[1], r1) + '" fill="none" stroke="rgba(192,64,64,0.20)" stroke-width="14" stroke-linecap="round"/>';
+        html += '<path d="' + arcPath(zYellow1[0], zYellow1[1], r1) + '" fill="none" stroke="rgba(212,168,67,0.22)" stroke-width="14" stroke-linecap="round"/>';
+        html += '<path d="' + arcPath(zYellow2[0], zYellow2[1], r1) + '" fill="none" stroke="rgba(212,168,67,0.22)" stroke-width="14" stroke-linecap="round"/>';
+        html += '<path d="' + arcPath(zGreen[0], zGreen[1], r1) + '" fill="none" stroke="rgba(74,140,90,0.40)" stroke-width="14" stroke-linecap="round"/>';
+
+        if (Math.abs(cents) < 5) {
+            html += '<path d="' + arcPath(zGreen[0], zGreen[1], r1) + '" fill="none" stroke="rgba(74,220,154,0.6)" stroke-width="4" stroke-linecap="round" filter="url(#glow)"/>';
+        }
+
+        var ticks = [
+            { c: -50, l: 22, w: 2, clr: '#7a6e52', lab: '-50' },
+            { c: -40, l: 12, w: 1.5, clr: '#2a2620', lab: '' },
+            { c: -30, l: 12, w: 1.5, clr: '#2a2620', lab: '' },
+            { c: -25, l: 22, w: 2, clr: '#7a6e52', lab: '-25' },
+            { c: -10, l: 12, w: 1.5, clr: '#2a2620', lab: '' },
+            { c: 0, l: 22, w: 2, clr: '#7a6e52', lab: '\u6e96' },
+            { c: 10, l: 12, w: 1.5, clr: '#2a2620', lab: '' },
+            { c: 20, l: 12, w: 1.5, clr: '#2a2620', lab: '' },
+            { c: 25, l: 22, w: 2, clr: '#7a6e52', lab: '+25' },
+            { c: 30, l: 12, w: 1.5, clr: '#2a2620', lab: '' },
+            { c: 40, l: 12, w: 1.5, clr: '#2a2620', lab: '' },
+            { c: 50, l: 22, w: 2, clr: '#7a6e52', lab: '+50' }
+        ];
+
+        for (var i = 0; i < ticks.length; i++) {
+            var t = ticks[i];
+            var ang = 270 + (t.c / 50) * 90;
+            var angRad = ang * Math.PI / 180;
+            var x1 = cx + r * Math.cos(angRad);
+            var y1 = cy + r * Math.sin(angRad);
+            var x2 = cx + (r - t.l) * Math.cos(angRad);
+            var y2 = cy + (r - t.l) * Math.sin(angRad);
+            html += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + t.clr + '" stroke-width="' + t.w + '" stroke-linecap="round"/>';
+            if (t.lab) {
+                var tx = cx + (r - 32) * Math.cos(angRad);
+                var ty = cy + (r - 32) * Math.sin(angRad);
+                html += '<text x="' + tx + '" y="' + ty + '" text-anchor="middle" dominant-baseline="middle" fill="#a8a092" font-size="10" font-family="Noto Serif SC">' + t.lab + '</text>';
+            }
+        }
+
+        var clampedCents = Math.max(-50, Math.min(50, cents));
+        var needleAng = 270 + (clampedCents / 50) * 90;
+        var needleRad = needleAng * Math.PI / 180;
+        var colorHex = getColorHex(color);
+
+        var activePath = arcPath(270, needleAng, r1);
+        html += '<path d="' + activePath + '" fill="none" stroke="' + colorHex + '" stroke-width="3" stroke-linecap="round"/>';
+
+        var tipX = cx + (r - 8) * Math.cos(needleRad);
+        var tipY = cy + (r - 8) * Math.sin(needleRad);
+        var base1Ang = needleAng + 90;
+        var base2Ang = needleAng - 90;
+        var base1X = cx + 15 * Math.cos(base1Ang * Math.PI / 180);
+        var base1Y = cy + 15 * Math.sin(base1Ang * Math.PI / 180);
+        var base2X = cx + 15 * Math.cos(base2Ang * Math.PI / 180);
+        var base2Y = cy + 15 * Math.sin(base2Ang * Math.PI / 180);
+        html += '<polygon points="' + tipX + ',' + tipY + ' ' + base1X + ',' + base1Y + ' ' + base2X + ',' + base2Y + '" fill="' + colorHex + '"/>';
+
+        html += '<circle cx="' + cx + '" cy="' + cy + '" r="12" fill="#2a241e"/>';
+        html += '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="' + colorHex + '"/>';
+
+        return html;
+    }
+
+    function render() {
+        var svg = document.getElementById('gaugeSvg');
+        var currentNote = document.getElementById('currentNote');
+        var currentFreq = document.getElementById('currentFreq');
+        var centBadge = document.getElementById('centBadge');
+        var volumeFill = document.getElementById('volumeFill');
+        var stringsGrid = document.getElementById('stringsGrid');
+        var listenBtn = document.getElementById('listenBtn');
+        var listenBtnText = document.getElementById('listenBtnText');
+        var modeSelect = document.getElementById('modeSelect');
+        var pitchButtons = document.getElementById('pitchButtons');
+        var settingsOverlay = document.getElementById('settingsOverlay');
+        var sanBtn = document.getElementById('sanBtn');
+        var fanBtn = document.getElementById('fanBtn');
+
+        var freqs = getStringFreqs();
+        var targetFreq = freqs[state.strIdx];
+        var cents = state.detFreq > 0 ? getCents(state.detFreq, targetFreq) : 0;
+        var color = getColor(cents);
+        var baseMidi = 48;
+        var targetMidi = baseMidi + modes[state.modeIdx].offsets[state.strIdx];
+
+        svg.innerHTML = buildGauge(state.detFreq > 0 ? cents : 0, state.detFreq > 0 ? color : 'yellow');
+
+        currentNote.textContent = getNoteName(targetMidi);
+        currentFreq.textContent = state.detFreq > 0 ? state.detFreq.toFixed(1) + ' Hz' : '--- Hz';
+        centBadge.textContent = state.detFreq > 0 ? (cents > 0 ? '+' : '') + cents.toFixed(0) + ' \u00a2' : '---';
+        centBadge.className = 'cent-badge ' + (state.detFreq > 0 ? color : 'yellow');
+
+        volumeFill.style.width = (state.volume * 100) + '%';
+
+        stringsGrid.innerHTML = '';
+        for (var i = 0; i < 7; i++) {
+            var btn = document.createElement('button');
+            btn.className = 'string-btn' + (i === state.strIdx ? ' active' : '');
+            var sMidi = baseMidi + modes[state.modeIdx].offsets[i];
+            btn.innerHTML = '<span class="string-name">' + stringNames[i] + '</span>' +
+                            '<span class="string-note">' + getNoteName(sMidi) + '</span>' +
+                            '<span class="string-freq">' + freqs[i].toFixed(1) + '</span>';
+            btn.dataset.idx = i;
+            stringsGrid.appendChild(btn);
+        }
+
+        if (modeSelect.options.length === 0) {
+            for (var j = 0; j < modes.length; j++) {
+                var opt = document.createElement('option');
+                opt.value = j;
+                opt.textContent = modes[j].name + '  ' + modes[j].desc;
+                modeSelect.appendChild(opt);
+            }
+        }
+        modeSelect.value = state.modeIdx;
+
+        pitchButtons.innerHTML = '';
+        for (var k = 0; k < pitchOptions.length; k++) {
+            var pBtn = document.createElement('button');
+            pBtn.className = 'pitch-btn' + (pitchOptions[k].val === state.refA4 ? ' active' : '');
+            pBtn.innerHTML = '<span class="pitch-value">' + pitchOptions[k].val + '</span>' +
+                             '<span class="pitch-label">' + pitchOptions[k].label + '</span>';
+            pBtn.dataset.val = pitchOptions[k].val;
+            pitchButtons.appendChild(pBtn);
+        }
+
+        settingsOverlay.className = 'settings-overlay' + (state.settingsOpen ? ' open' : '');
+
+        sanBtn.className = 'play-mode-btn' + (!state.fanMode ? ' active' : '');
+        fanBtn.className = 'play-mode-btn' + (state.fanMode ? ' active' : '');
+
+        listenBtn.className = 'listen-btn' + (state.listening ? ' listening' : '');
+        listenBtnText.textContent = state.listening ? '\u505c\u6b62\u76e3\u807d' : '\u958b\u59cb\u76e3\u807d';
+    }
+
+    function initEvents() {
+        document.getElementById('settingsBtn').addEventListener('click', function() {
+            state.settingsOpen = true;
+            render();
+        });
+
+        document.getElementById('settingsClose').addEventListener('click', function() {
+            state.settingsOpen = false;
+            render();
+        });
+
+        document.getElementById('settingsOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                state.settingsOpen = false;
+                render();
+            }
+        });
+
+        document.getElementById('modeSelect').addEventListener('change', function(e) {
+            state.modeIdx = parseInt(e.target.value, 10);
+            render();
+        });
+
+        document.getElementById('stringsGrid').addEventListener('click', function(e) {
+            var btn = e.target.closest('.string-btn');
+            if (btn) {
+                state.strIdx = parseInt(btn.dataset.idx, 10);
+                playString(state.strIdx, 0.8);
+                render();
+            }
+        });
+
+        document.getElementById('listenBtn').addEventListener('click', function() {
+            if (state.listening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        });
+
+        document.getElementById('playBtn').addEventListener('click', function() {
+            playString(state.strIdx, 2.5);
+        });
+
+        document.getElementById('playAllBtn').addEventListener('click', function() {
+            playAllStrings();
+        });
+
+        document.getElementById('pitchButtons').addEventListener('click', function(e) {
+            var btn = e.target.closest('.pitch-btn');
+            if (btn) {
+                state.refA4 = parseInt(btn.dataset.val, 10);
+                render();
+            }
+        });
+
+        document.getElementById('sanBtn').addEventListener('click', function() {
+            state.fanMode = false;
+            render();
+        });
+
+        document.getElementById('fanBtn').addEventListener('click', function() {
+            state.fanMode = true;
+            render();
+        });
+    }
+
+    function startListening() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        var constraints = {
+            audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+            }
+        };
+
+        navigator.mediaDevices.getUserMedia(constraints).then(function(stream) {
+            micStream = stream;
+            var source = audioCtx.createMediaStreamSource(stream);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = config.fftSize;
+            analyser.smoothingTimeConstant = 0.1;
+            source.connect(analyser);
+
+            state.listening = true;
+            state.detFreq = 0;
+            state.volume = 0;
+            resetNoiseFloor();
+            freqBuffer = new Array(config.bufferSize).fill(0);
+            bufferIdx = 0;
+            render();
+            tick();
+        }).catch(function(err) {
+            console.error('Error accessing microphone:', err);
+            var errorMsg = '\u9ea6\u514b\u98ce\u8bbf\u95ee\u5931\u8d25\uff01\n\n';
+            
+            if (err.name === 'NotAllowedError') {
+                errorMsg += '\u539f\u56e0\uff1a\u6743\u9650\u88ab\u62d2\u7edd\n';
+                errorMsg += '\u89e3\u51b3\u65b9\u6cd5\uff1a\n';
+                errorMsg += '1. \u70b9\u51fb\u6d4f\u89c8\u5668\u5730\u5740\u680f\u7684\ud83d\udd12\u56fe\u6807\n';
+                errorMsg += '2. \u5141\u8bb8\u9ea6\u514b\u98ce\u8bbf\u95ee\n';
+                errorMsg += '3. \u5237\u65b0\u9875\u9762\u91cd\u8bd5';
+            } else if (err.name === 'NotFoundError') {
+                errorMsg += '\u539f\u56e0\uff1a\u672a\u627e\u5230\u9ea6\u514b\u98ce\n';
+                errorMsg += '\u89e3\u51b3\u65b9\u6cd5\uff1a\n';
+                errorMsg += '1. \u68c0\u67e5\u9ea6\u514b\u98ce\u8bbe\u5907\n';
+                errorMsg += '2. \u5173\u95ed\u5176\u4ed6\u5360\u7528\u9ea6\u514b\u98ce\u7684\u5e94\u7528';
+            } else if (location.protocol === 'http:') {
+                errorMsg += '\u539f\u56e0\uff1aHTTP \u534f\u8bae\u4e0d\u652f\u6301\u9ea6\u514b\u98ce\n';
+                errorMsg += '\u89e3\u51b3\u65b9\u6cd5\uff1a\n';
+                errorMsg += '1. \u4f7f\u7528 HTTPS\n';
+                errorMsg += '2. \u6216\u4f7f\u7528 localhost\n';
+                errorMsg += '3. \u624b\u673a\u8bf7\u4f7f\u7528 ngrok';
+            } else {
+                errorMsg += '\u8bf7\u68c0\u67e5\u6d4f\u89c8\u5668\u8bbe\u7f6e';
+            }
+            
+            alert(errorMsg);
+        });
+    }
+
+    function stopListening() {
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        if (micStream) {
+            var tracks = micStream.getTracks();
+            for (var i = 0; i < tracks.length; i++) {
+                tracks[i].stop();
+            }
+            micStream = null;
+        }
+        state.listening = false;
+        state.detFreq = 0;
+        state.volume = 0;
+        render();
+    }
+
+    function tick() {
+        if (!state.listening) return;
+
+        var bufferLength = analyser.fftSize;
+        var buffer = new Float32Array(bufferLength);
+        analyser.getFloatTimeDomainData(buffer);
+
+        var sum = 0;
+        for (var i = 0; i < bufferLength; i++) {
+            sum += buffer[i] * buffer[i];
+        }
+        var rms = Math.sqrt(sum / bufferLength);
+        state.volume = Math.min(1, rms * 30);
+
+        var freq = multiAlgorithmDetect(buffer, audioCtx.sampleRate || config.sampleRate);
+        if (freq !== 0 && freq > 0) {
+            var filtered = adaptiveMedianFilter(freq);
+            if (filtered > 0) {
+                state.detFreq = filtered;
+            }
+        }
+
+        render();
+        rafId = requestAnimationFrame(tick);
+    }
+
+    function init() {
+        initEvents();
+        render();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+})();
+    </script>
+</body>
+</html>
